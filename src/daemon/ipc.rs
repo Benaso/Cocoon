@@ -49,6 +49,28 @@ pub struct ExecResult {
     pub execution_time_ms: u64,
 }
 
+/// Status response from the daemon.
+#[cfg(target_os = "linux")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DaemonStatus {
+    /// Current pool size (active sandboxes).
+    pub pool_size: usize,
+    /// Maximum pool size.
+    pub max_size: usize,
+    /// Whether the daemon is running.
+    pub running: bool,
+}
+
+/// Shutdown response from the daemon.
+#[cfg(target_os = "linux")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShutdownResult {
+    /// Whether shutdown was successful.
+    pub success: bool,
+    /// Message describing the result.
+    pub message: String,
+}
+
 /// Client for communicating with the daemon via Unix socket IPC.
 /// Use [IpcClient::new] to create an instance and [IpcClient::send_request]
 /// to send execution requests.

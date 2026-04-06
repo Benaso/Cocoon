@@ -10,6 +10,12 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Commands {
+    /// Start the cocoon daemon.
+    Daemon {
+        #[arg(long, default_value = "10", help = "Pool size")]
+        pool_size: Option<usize>,
+    },
+    /// Execute a script in the sandbox.
     Run {
         #[arg(long, help = "Python interpreter path")]
         python: String,
@@ -29,7 +35,9 @@ pub enum Commands {
         #[arg(help = "Script path or stdin")]
         script: Option<String>,
     },
+    /// Show daemon status.
     Status,
+    /// Shutdown the daemon.
     Shutdown,
 }
 
