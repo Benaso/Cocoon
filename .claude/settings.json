@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": []
+  },
+  "hooks": {
+    "preToolUse": [],
+    "postToolUse": [],
+    "preCommand": [],
+    "postCommand": []
+  }
+}
