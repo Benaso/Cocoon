@@ -1,0 +1,9 @@
+[package]
+name = "cocoond"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+cocoon-runtime = { path = "../crates/cocoon-runtime" }
