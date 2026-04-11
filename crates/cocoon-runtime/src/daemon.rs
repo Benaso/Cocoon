@@ -3,6 +3,9 @@ use anyhow::Result;
 use cocoon_protocol::frame::read_frame;
 use cocoon_protocol::worker::WorkerMessage;
 
+// - Listen on a socket
+// - Receive messages from workers
+// - Print logs
 pub async fn run(socket: &str) -> Result<()> {
     let _ = std::fs::remove_file(socket);
 

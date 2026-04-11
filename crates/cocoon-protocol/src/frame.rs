@@ -1,6 +1,8 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use anyhow::Result;
 
+// Responsible for: Length Prefix Protocol
+
 pub async fn write_frame<W: AsyncWriteExt + Unpin>(
  writer: &mut W,
  data: &[u8],

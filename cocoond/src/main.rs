@@ -1,6 +1,6 @@
 use cocoon_runtime::daemon;
 
-#[tokio::main]
+// Program entry point, start daemon
 async fn main() -> anyhow::Result<()> {
     daemon::run("/tmp/cocoon.sock").await?;
     Ok(())

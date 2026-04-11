@@ -1,3 +1,4 @@
+# Define a workspace and link all sub-crates together
 [workspace]
 members = [
     "cocoond",
