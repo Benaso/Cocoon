@@ -8,7 +8,7 @@ pub type SharedStream = Arc<Mutex<UnixStream>>;
 
 #[derive(Clone, Default)]
 pub struct WorkerRegistry {
-    inner: Arc<Mutex<HashMap<String, SharedStream>>;
+    inner: Arc<Mutex<HashMap<String, SharedStream>>>,
 }
 
 impl WorkerRegistry {

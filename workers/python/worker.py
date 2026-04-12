@@ -1,9 +1,11 @@
+import os
 import socket
 import struct
 import json
 import time
 
-SOCK = "/tmp/cocoon.sock"
+SOCK = os.environ["COCOON_SOCKET"]
+SANDBOX_ID = os.environ["COCOON_SANDBOX_ID"]
 
 
 def send(sock, obj):
@@ -28,12 +30,13 @@ def recv(sock):
 
 
 def handle_task(payload):
-    print(f"worker received task payload: {payload}")
+    print(f"[{SANDBOX_ID}] received task payload: {payload}")
     time.sleep(0.2)
     return {
         "echo": payload,
         "status": "ok",
-        "worker": "python"
+        "worker": "python",
+        "sandbox_id": SANDBOX_ID,
     }
 
 
@@ -41,20 +44,18 @@ def main():
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.connect(SOCK)
 
-    # 第一步：注册
     send(sock, {
         "Register": {
-            "sandbox_id": "sbx-1"
+            "sandbox_id": SANDBOX_ID
         }
     })
 
-    print("worker registered, waiting for tasks...")
+    print(f"[{SANDBOX_ID}] registered, waiting for tasks...")
 
-    # 第二步：进入长循环，等待 daemon 下发任务
     while True:
         msg = recv(sock)
         if msg is None:
-            print("daemon closed connection")
+            print(f"[{SANDBOX_ID}] daemon closed connection")
             break
 
         if "RunTask" in msg:
@@ -71,7 +72,7 @@ def main():
                 }
             })
         else:
-            print(f"unknown message: {msg}")
+            print(f"[{SANDBOX_ID}] unknown message: {msg}")
 
 
 if __name__ == "__main__":

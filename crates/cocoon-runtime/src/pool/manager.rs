@@ -1,10 +1,10 @@
 use anyhow::Result;
-use tokkio::process::Child;
+use tokio::process::Child;
 
-use crate::sandbox::process_manager::PorcessSandboxManager;
+use crate::sandbox::process_manager::ProcessSandboxManager;
 
 pub struct PoolManager {
-    sandbox_manager: PorcessSandboxManager,
+    sandbox_manager: ProcessSandboxManager,
     children: Vec<Child>,
 }
 
@@ -25,6 +25,6 @@ impl PoolManager {
             self.children.push(child);
         }
 
-        ok(())
+        Ok(())
     }
 }
