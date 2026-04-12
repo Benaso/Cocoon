@@ -8,6 +8,10 @@ pub enum WorkerMessage {
     Register {
         sandbox_id: String,
     },
+    RunTask {
+        task_id: String,
+        payload: Value,
+    },
     Result {
         task_id: String,
         output: Value,
