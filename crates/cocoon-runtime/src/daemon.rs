@@ -37,7 +37,7 @@ pub async fn run(socket: &str) -> Result<()> {
                     // first version: daemon can send demo msg to worker
                     let taskMsg = build_demo_task();
 
-                    if let Err(err) = send_message(&mut stream, &task_msg).await {
+                    if let Err(err) = send_message(&mut stream, &taskMsg).await {
                         eprintln!("failed to send task: {err}");
                         return;
                     }
