@@ -7,7 +7,7 @@ use crate::sandbox::process_manager::ProcessSandboxManager;
 pub struct PoolManager {
     sandbox_manager: ProcessSandboxManager,
     children: Vec<Child>,
-    worker_ids: Vec<Sting>,
+    worker_ids: Vec<String>,
     scheduler: RoundRobinScheduler,
 }
 
@@ -27,7 +27,7 @@ impl PoolManager {
         count: usize,
     ) -> Result<()> {
         while self.children.len() < count {
-            let sandbox_id = format("sbx-{}", self.children.len() + 1);
+            let sandbox_id = format!("sbx-{}", self.children.len() + 1);
 
             let child = self
                 .sandbox_manager
@@ -38,7 +38,7 @@ impl PoolManager {
             self.worker_ids.push(sandbox_id);
         }
 
-        ok(())
+        Ok(())
     }
 
     pub fn next_worker(&mut self) -> Option<String> {

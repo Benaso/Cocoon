@@ -1,13 +1,14 @@
 use std::sync::Arc;
-
 use anyhow::Result;
+
 use tokio::net::UnixListener;
 use tokio::sync::Mutex;
+use tokio::time::{sleep, Duration};
 
 use cocoon_protocol::worker::WorkerMessage;
 
 use crate::pool::manager::PoolManager;
-use crate::task::service::build_demo_task;
+use crate::task::service::build_task;
 use crate::worker::registry::{SharedStream, WorkerRegistry};
 use crate::worker::transport::{recv_message, send_message};
 
@@ -20,88 +21,97 @@ pub async fn run(socket: &str) -> Result<()> {
     let registry = WorkerRegistry::new();
     let pool = Arc::new(Mutex::new(PoolManager::new()));
 
-    // daemon 自己先拉起一个 worker
+    // 启动 3 个 worker
     {
-        let mut pool_guard = pool.lock().await;
-        pool_guard.ensure_one_worker(socket).await?;
+        let mut guard = pool.lock().await;
+        guard.ensure_workers(socket, 3).await?;
+        println!("Spawned {} workers", guard.total());
     }
 
-    loop {
-        let (stream, _) = listener.accept().await?;
+    // 接收 worker 连接并注册
+    {
         let registry = registry.clone();
 
         tokio::spawn(async move {
-            println!("Worker connected");
-
-            let shared_stream: SharedStream = Arc::new(Mutex::new(stream));
-
-            // 先拿注册消息
-            let first_msg = {
-                let mut locked = shared_stream.lock().await;
-                match recv_message(&mut locked).await {
-                    Ok(msg) => msg,
-                    Err(err) => {
-                        eprintln!("failed to read first message: {err}");
-                        return;
-                    }
-                }
-            };
-
-            let sandbox_id = match first_msg {
-                WorkerMessage::Register { sandbox_id } => {
-                    println!("Worker registered: {}", sandbox_id);
-                    sandbox_id
-                }
-                other => {
-                    eprintln!("unexpected first message: {:?}", other);
-                    return;
-                }
-            };
-
-            // 注册到 registry
-            registry
-                .insert(sandbox_id.clone(), shared_stream.clone())
-                .await;
-
-            // 立即发送一个 demo task
-            {
-                let msg = build_demo_task();
-                let mut locked = shared_stream.lock().await;
-                if let Err(err) = send_message(&mut locked, &msg).await {
-                    eprintln!("failed to send task to worker {sandbox_id}: {err}");
-                    return;
-                }
-                println!("Task sent to worker {}", sandbox_id);
-            }
-
-            // 持续接收 worker 返回
             loop {
-                let msg = {
+                let (stream, _) = listener.accept().await.unwrap();
+
+                let shared_stream: SharedStream = Arc::new(Mutex::new(stream));
+
+                let first_msg = {
                     let mut locked = shared_stream.lock().await;
-                    match recv_message(&mut locked).await {
-                        Ok(msg) => msg,
-                        Err(err) => {
-                            eprintln!("worker {sandbox_id} disconnected: {err}");
-                            break;
-                        }
-                    }
+                    recv_message(&mut locked).await.unwrap()
                 };
 
-                match msg {
-                    WorkerMessage::Result { task_id, output } => {
-                        println!(
-                            "Worker {} completed task {} with result: {}",
-                            sandbox_id, task_id, output
-                        );
-                    }
+                match first_msg {
                     WorkerMessage::Register { sandbox_id } => {
-                        println!("duplicate register from worker: {}", sandbox_id);
+                        println!("Worker registered: {}", sandbox_id);
+
+                        registry
+                            .insert(sandbox_id.clone(), shared_stream.clone())
+                            .await;
                     }
-                    WorkerMessage::RunTask { .. } => {
-                        eprintln!("daemon should not receive RunTask from worker");
+                    other => {
+                        eprintln!("unexpected first message: {:?}", other);
                     }
                 }
             }
         });
+    }
+
+    // 等待全部 worker 注册完成
+    loop {
+        let ready = registry.len().await;
+
+        if ready >= 3 {
+            println!("All workers registered");
+            break;
+        }
+
+        println!("Waiting workers... {}/3", ready);
+        sleep(Duration::from_millis(300)).await;
+    }
+
+    // 轮询发送 10 个任务，并立即等待对应 worker 回包
+    for i in 1..=10 {
+        let target = {
+            let mut guard = pool.lock().await;
+            guard.next_worker()
+        };
+
+        if let Some(worker_id) = target {
+            if let Some(stream) = registry.get(&worker_id).await {
+                let task = build_task(i);
+
+                {
+                    let mut locked = stream.lock().await;
+                    send_message(&mut locked, &task).await?;
+                    println!("Dispatch task-{} -> {}", i, worker_id);
+
+                    let msg = recv_message(&mut locked).await?;
+
+                    match msg {
+                        WorkerMessage::Result { task_id, output } => {
+                            println!(
+                                "[{}] completed {} => {}",
+                                worker_id, task_id, output
+                            );
+                        }
+                        other => {
+                            eprintln!(
+                                "[{}] unexpected response after dispatch: {:?}",
+                                worker_id, other
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        sleep(Duration::from_millis(300)).await;
+    }
+
+    loop {
+        sleep(Duration::from_secs(60)).await;
     }
 }
