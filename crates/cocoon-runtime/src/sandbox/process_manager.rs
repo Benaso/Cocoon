@@ -10,12 +10,21 @@ impl ProcessSandboxManager {
 
     pub async fn spawn_python_worker(
         &self,
-        socker_path: &str,
+        socket_path: &str,
         sandbox_id: &str,
     ) -> Result<Child> {
-        let child = Command::new("python")
-            .arg("workers/python/worker.py")
-            .env("COCOON_SOCKET", socker_path)
+        let child = Command::new("unshare")
+            .args([
+                "--user",
+                "--map-root-user",
+                "--mount",
+                "--net",
+                "--pid",
+                "--fork",
+                "python",
+                "workers/python/worker.py",
+            ])
+            .env("COCOON_SOCKET", socket_path)
             .env("COCOON_SANDBOX_ID", sandbox_id)
             .spawn()?;
 
