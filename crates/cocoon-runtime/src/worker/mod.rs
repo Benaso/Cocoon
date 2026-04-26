@@ -1,2 +1,2 @@
-pub mod transport;
 pub mod registry;
+pub mod transport;

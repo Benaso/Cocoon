@@ -12,3 +12,4 @@ anyhow = "1"
 serde_json = "1"
 
 cocoon-protocol = { path = "../cocoon-protocol" }
+cocoon-types = { path = "../cocoon-types" }

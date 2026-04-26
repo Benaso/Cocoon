@@ -45,8 +45,10 @@ def main():
     sock.connect(SOCK)
 
     send(sock, {
-        "Register": {
-            "sandbox_id": SANDBOX_ID
+        "RegisterWorker": {
+            "sandbox_id": SANDBOX_ID,
+            "worker_pid": os.getpid(),
+            "protocol_version": 1
         }
     })
 
@@ -63,12 +65,19 @@ def main():
             task_id = run_task["task_id"]
             payload = run_task["payload"]
 
+            send(sock, {
+                "TaskStarted": {
+                    "task_id": task_id
+                }
+            })
+
             output = handle_task(payload)
 
             send(sock, {
-                "Result": {
+                "TaskResult": {
                     "task_id": task_id,
-                    "output": output
+                    "output": output,
+                    "error": None
                 }
             })
         else:
