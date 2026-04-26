@@ -21,7 +21,7 @@ impl ProcessSandboxManager {
                 "--net",
                 "--pid",
                 "--fork",
-                "python",
+                "python3",
                 "workers/python/worker.py",
             ])
             .env("COCOON_SOCKET", socket_path)
