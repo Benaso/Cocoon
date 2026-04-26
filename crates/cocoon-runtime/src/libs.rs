@@ -6,6 +6,8 @@ compile_error!(
 #[cfg(unix)]
 pub mod daemon;
 #[cfg(unix)]
+pub mod daemon_api;
+#[cfg(unix)]
 pub mod pool;
 #[cfg(unix)]
 pub mod sandbox;
